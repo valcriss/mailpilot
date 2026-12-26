@@ -8,7 +8,7 @@
 |---|---|
 | [Branche develop](https://github.com/valcriss/mailpilot/tree/develop) | Code applicatif J1 sous `src/`. Le dernier push inclut MP-009. La branche locale était synchronisée avec GitHub avant rédaction de cette note. |
 | [CI J1 du commit fa53741](https://github.com/valcriss/mailpilot/actions/runs/51989821891) | Succès sur runner auto-hébergé Linux x64. Le contrôle local a passé 21 tests, dont 8 sur l’administration. |
-| Serveur de recette | J1 (commit d18dcba) remplace le prototype J0 depuis le 26 décembre 2026, avec l’accord du propriétaire. Vérifié : réponses externes sans jeton, redirection vers Authentik et `ping` avec un jeton réel. La connexion interactive au backoffice reste à confirmer. |
+| Serveur de recette | J1 (commit ccfca7c) remplace le prototype J0 depuis le 26 décembre 2026, avec l’accord du propriétaire. Vérifié : réponses externes sans jeton, redirection vers Authentik et `ping` avec un jeton réel. La connexion interactive au backoffice est confirmée. |
 | Backoffice | Authentification et écran des comptes déployés. |
 | Messagerie | Stockage, API des comptes et tests de connexion IMAP/SMTP disponibles. Le pool IMAP et les outils de messagerie restent à réaliser. |
 
