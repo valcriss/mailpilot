@@ -3,6 +3,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import Fastify from "fastify";
 import type { JWTVerifyGetKey } from "jose";
 import type { Configuration } from "openid-client";
+import { type AccountServices, registerAccounts } from "./api/accounts.js";
 import { authorize } from "./auth/access.js";
 import { registerAdmin } from "./auth/admin.js";
 import type { Config } from "./config/runtime.js";
@@ -13,11 +14,14 @@ export function createApp(
 	keys: JWTVerifyGetKey,
 	client?: Configuration,
 	now: () => number = Date.now,
+	accountServices?: AccountServices,
 ) {
 	const app = Fastify({
 		trustProxy: config.trustProxy,
 		logger: false,
 		bodyLimit: 65536,
+		// Unknown or mistyped fields are refused, never silently dropped or cast.
+		ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
 		requestTimeout: 15000,
 	});
 	let guard: ReturnType<typeof registerAdmin> | undefined;
@@ -94,6 +98,10 @@ export function createApp(
 			reply.raw.end();
 		}
 	});
-	if (client) guard = registerAdmin(app, config, client, now);
+	if (client) {
+		guard = registerAdmin(app, config, client, now);
+		// Account routes exist only behind the administrator guard.
+		if (accountServices) registerAccounts(app, accountServices, now);
+	}
 	return app;
 }

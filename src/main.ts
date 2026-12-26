@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { discoverKeys } from "./auth/access.js";
 import { discoverAdmin } from "./auth/oidc.js";
 import { ConfigurationError, loadConfig } from "./config/runtime.js";
+import { createEgress } from "./net/egress.js";
 import { openStore } from "./storage/database.js";
 
 try {
@@ -10,8 +11,11 @@ try {
 		discoverKeys(config.issuer),
 		discoverAdmin(config),
 	]);
-	const app = createApp(config, keys, admin);
 	const store = await openStore(config.dataDir, config.secrets().key);
+	const app = createApp(config, keys, admin, Date.now, {
+		repository: store.accounts,
+		egress: createEgress(config.privateEndpoints),
+	});
 	app.addHook("onClose", async () => store.close());
 	try {
 		await app.listen({ host: "0.0.0.0", port: config.port });

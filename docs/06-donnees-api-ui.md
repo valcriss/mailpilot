@@ -33,6 +33,8 @@ UID refs et messages ne sont pas des lignes DB permanentes. Les états de dossie
 | GET | /auth/login,/auth/callback | flux OIDC |
 | POST | /auth/logout | logout sous protection CSRF |
 
+**État J1 (MP-012).** Disponibles : liste, création, détail, édition, suppression, les deux routes de test et `GET /api/admin/presets`. Seul le preset SFR est proposé, les autres restent à vérifier. `PATCH` accepte les champs modifiés et `generation` ; changer l’hôte ou le port d’IMAP ou SMTP exige de ressaisir le mot de passe correspondant. Les tests répondent `ok`, `auth_failed`, `tls_failed`, `unreachable` ou `blocked` par protocole, dix essais par minute. La route des dossiers spéciaux viendra avec MP-014.
+
 PATCH utilise version/generation et refus de conflits 409. Secret omis signifie inchangé ; chaîne vide refusée sauf action explicite de remplacement par valeur valide. Supprimer compte ≠ supprimer messages ; texte confirmation explicite. Fermer connexions et invalider cache. Ne jamais echo secret formulaire dans erreur/response. Endpoints tests sont rate-limited et protégés SSRF. DTO avec schéma et champs stricts.
 
 ## Backoffice

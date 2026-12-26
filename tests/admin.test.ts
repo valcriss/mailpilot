@@ -1,13 +1,23 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import type { AccountServices } from "../src/api/accounts.js";
 import { createApp } from "../src/app.js";
 import { discoverAdmin } from "../src/auth/oidc.js";
 import { loadConfig } from "../src/config/runtime.js";
+import { createEgress } from "../src/net/egress.js";
+import { openStore } from "../src/storage/database.js";
 import { setup } from "./fixture.js";
 
-async function fixture(t: TestContext, discovery = {}) {
+async function fixture(
+	t: TestContext,
+	discovery = {},
+	services?: AccountServices,
+) {
 	const { env, secret } = setup(t);
 	const c = loadConfig({
 		...env,
@@ -80,6 +90,7 @@ async function fixture(t: TestContext, discovery = {}) {
 		async () => keys.publicKey,
 		client,
 		() => clock,
+		services,
 	);
 	app.patch("/api/admin/probe", async () => ({ ok: true }));
 	t.after(() => app.close());
@@ -309,4 +320,158 @@ test("T07 déconnexion locale quand le fournisseur ne publie pas de logout", asy
 	});
 	assert.equal(result.statusCode, 204);
 	assert.equal((await f.get(cookie)).statusCode, 401);
+});
+
+async function accountsFixture(t: TestContext) {
+	const dir = mkdtempSync(join(tmpdir(), "mailpilot-api-"));
+	const store = await openStore(dir, randomBytes(32));
+	t.after(() => {
+		store.close();
+		rmSync(dir, { recursive: true, force: true });
+	});
+	const used: string[] = [];
+	const probe = async (
+		target: { address: string },
+		auth: { user: string; pass: string },
+	) => {
+		used.push(`${target.address} ${auth.pass}`);
+		return "ok" as const;
+	};
+	const f = await fixture(
+		t,
+		{},
+		{
+			repository: store.accounts,
+			egress: createEgress([], async (host) => [
+				{ address: host === "internal.example.org" ? "10.0.0.1" : "8.8.8.8" },
+			]),
+			probes: { imap: probe, smtp: probe },
+		},
+	);
+	const session = await f.login();
+	const csrf = (await f.get(session, "/api/admin/csrf")).json().csrfToken;
+	const send = (
+		method: "POST" | "PATCH" | "DELETE",
+		url: string,
+		payload?: object,
+	) =>
+		f.app.inject({
+			method,
+			url,
+			headers: { cookie: session, origin: f.c.base, "x-csrf-token": csrf },
+			...(payload && { payload }),
+		});
+	return { ...f, store, used, session, send };
+}
+const endpoint = (host: string, port: number) => ({
+	host,
+	port,
+	mode: "tls",
+	username: "user@example.org",
+});
+const draft = {
+	label: "Perso",
+	email: "user@example.org",
+	provider: "custom",
+	enabled: true,
+	imap: endpoint("imap.example.org", 993),
+	smtp: endpoint("smtp.example.org", 465),
+	imapPassword: "fixture-imap",
+	smtpPassword: "fixture-smtp",
+};
+const url = "/api/admin/accounts";
+
+test("T09 comptes : cycle complet sans restituer de secret", async (t) => {
+	const f = await accountsFixture(t);
+	const created = await f.send("POST", url, draft);
+	assert.equal(created.statusCode, 201);
+	const { id, generation } = created.json();
+	const list = await f.get(f.session, url);
+	const detail = await f.get(f.session, `${url}/${id}`);
+	for (const body of [created.body, list.body, detail.body])
+		assert(!body.includes("fixture-"));
+	assert.equal((await f.send("POST", url, draft)).statusCode, 409);
+
+	const tested = await f.send("POST", `${url}/${id}/test`);
+	assert.deepEqual(tested.json(), { imap: "ok", smtp: "ok" });
+	assert.deepEqual(f.used.sort(), [
+		"8.8.8.8 fixture-imap",
+		"8.8.8.8 fixture-smtp",
+	]);
+	const after = (await f.get(f.session, `${url}/${id}`)).json();
+	assert.equal(after.lastTest.imap.status, "ok");
+
+	const renamed = await f.send("PATCH", `${url}/${id}`, {
+		generation,
+		label: "Pro",
+	});
+	assert.equal(renamed.json().label, "Pro");
+	assert.equal(renamed.json().lastTest.imap, null);
+	assert.equal(
+		(await f.send("PATCH", `${url}/${id}`, { generation, label: "x" }))
+			.statusCode,
+		409,
+	);
+	const moved = { generation: 2, imap: endpoint("other.example.org", 993) };
+	const refused = await f.send("PATCH", `${url}/${id}`, moved);
+	assert.deepEqual(refused.json(), { error: "password_required" });
+	assert.equal(
+		(await f.send("PATCH", `${url}/${id}`, { ...moved, imapPassword: "next" }))
+			.statusCode,
+		200,
+	);
+	assert.equal((await f.send("DELETE", `${url}/${id}`)).statusCode, 204);
+	assert.equal((await f.get(f.session, `${url}/${id}`)).statusCode, 404);
+});
+
+test("T10/T12 test non enregistré : preset SFR, cible interne bloquée, débit limité", async (t) => {
+	const f = await accountsFixture(t);
+	const [sfr] = (await f.get(f.session, "/api/admin/presets")).json();
+	assert.deepEqual(
+		[sfr.imap.host, sfr.imap.port, sfr.smtp.host, sfr.smtp.port],
+		["imap.sfr.fr", 993, "smtp.sfr.fr", 465],
+	);
+	const { label, email, provider, enabled, ...unsaved } = draft;
+	const blocked = await f.send("POST", `${url}/test`, {
+		...unsaved,
+		imap: endpoint("internal.example.org", 993),
+	});
+	assert.deepEqual(blocked.json(), { imap: "blocked", smtp: "ok" });
+	assert.deepEqual(f.store.accounts.list(), []);
+	for (let i = 1; i < 10; i++)
+		assert.equal(
+			(await f.send("POST", `${url}/test`, unsaved)).statusCode,
+			200,
+		);
+	const limited = await f.send("POST", `${url}/test`, unsaved);
+	assert.equal(limited.statusCode, 429);
+	f.advance(61);
+});
+
+test("T09 entrées strictes et routes fermées sans session ni CSRF", async (t) => {
+	const f = await accountsFixture(t);
+	for (const change of [
+		{ extra: true },
+		{ enabled: "true" },
+		{ label: " x " },
+		{ email: "a@b\r\nBcc: c@d" },
+		{ imapPassword: "" },
+		{ imapPassword: "fixture-imap\n" },
+		{ provider: "unknown" },
+		{ imap: endpoint("127.1", 993) },
+		{ imap: { ...endpoint("imap.example.org", 993), mode: "none" } },
+	]) {
+		const response = await f.send("POST", url, { ...draft, ...change });
+		assert.equal(response.statusCode, 400, JSON.stringify(change));
+		assert(!response.body.includes("fixture-"));
+	}
+	assert.equal((await f.app.inject(url)).statusCode, 401);
+	const forged = await f.app.inject({
+		method: "POST",
+		url,
+		headers: { cookie: f.session, origin: f.c.base },
+		payload: draft,
+	});
+	assert.equal(forged.statusCode, 403);
+	assert.deepEqual(f.store.accounts.list(), []);
 });

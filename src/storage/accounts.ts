@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { transaction } from "./migrations.js";
 import { type Field, putSecret, useSecret } from "./secrets.js";
 
-type Endpoint = {
+export type Endpoint = {
 	host: string;
 	port: number;
 	mode: "tls" | "starttls";
@@ -84,6 +84,48 @@ export function accounts(db: DatabaseSync, key: Buffer) {
 					enabled: row.enabled === 1,
 					generation: Number(row.generation),
 				}));
+		},
+		get(id: string) {
+			const row = db.prepare("SELECT * FROM accounts WHERE id=?").get(id);
+			if (!row) return undefined;
+			const endpoint = (p: "imap" | "smtp"): Endpoint => ({
+				host: String(row[`${p}_host`]),
+				port: Number(row[`${p}_port`]),
+				mode: row[`${p}_mode`] as Endpoint["mode"],
+				username: String(row[`${p}_username`]),
+			});
+			const tested = (p: "imap" | "smtp") =>
+				row[`last_test_${p}_status`] === null
+					? null
+					: {
+							status: String(row[`last_test_${p}_status`]),
+							at: String(row[`last_test_${p}_at`]),
+						};
+			return {
+				id,
+				label: String(row.label),
+				email: String(row.email),
+				provider: String(row.provider),
+				enabled: row.enabled === 1,
+				generation: Number(row.generation),
+				imap: endpoint("imap"),
+				smtp: endpoint("smtp"),
+				lastTest: { imap: tested("imap"), smtp: tested("smtp") },
+			};
+		},
+		// Ignored when the account changed while the test was running.
+		saveTest(
+			id: string,
+			generation: number,
+			result: Record<"imap" | "smtp", string | undefined>,
+		) {
+			db.prepare(`UPDATE accounts SET last_test_imap_status=?,last_test_imap_at=CURRENT_TIMESTAMP,
+ last_test_smtp_status=?,last_test_smtp_at=CURRENT_TIMESTAMP WHERE id=? AND generation=?`).run(
+				result.imap ?? "unreachable",
+				result.smtp ?? "unreachable",
+				id,
+				generation,
+			);
 		},
 		remove(id: string) {
 			return (
