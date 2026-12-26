@@ -16,6 +16,8 @@ services:
       OAUTH_AUDIENCE: ${OAUTH_AUDIENCE:?audience requise}
       OAUTH_SCOPE: ${OAUTH_SCOPE:-mailpilot:access}
       OWNER_SUBJECT: ${OWNER_SUBJECT:?owner requis}
+      ADMIN_OIDC_ISSUER: ${ADMIN_OIDC_ISSUER:?issuer admin requis}
+      ADMIN_OWNER_SUBJECT: ${ADMIN_OWNER_SUBJECT:-${OWNER_SUBJECT}}
       ADMIN_OIDC_CLIENT_ID: ${ADMIN_OIDC_CLIENT_ID:?client requis}
       ADMIN_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
       MASTER_KEY_FILE: /run/secrets/mailpilot_master_key

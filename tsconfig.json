@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext", "target": "ES2023", "strict": true,
+    "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true, "noUnusedParameters": true,
+    "noEmitOnError": true, "skipLibCheck": true, "verbatimModuleSyntax": true,
+    "rootDir": ".", "outDir": "dist", "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
+}

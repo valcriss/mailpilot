@@ -1,0 +1,78 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import Fastify from "fastify";
+import type { JWTVerifyGetKey } from "jose";
+import { authorize } from "./auth/access.js";
+import type { Config } from "./config/runtime.js";
+
+const metadata = "/.well-known/oauth-protected-resource";
+export function createApp(config: Config, keys: JWTVerifyGetKey) {
+	const app = Fastify({
+		trustProxy: config.trustProxy,
+		logger: false,
+		bodyLimit: 65536,
+		requestTimeout: 15000,
+	});
+	const allowed = new Set([
+		config.base,
+		"https://chatgpt.com",
+		"https://claude.ai",
+		"https://claude.com",
+	]);
+	const challenge = `Bearer resource_metadata="${config.base + metadata}/mcp", scope="${config.scope} offline_access"`;
+	app.addHook("onRequest", async (req, reply) => {
+		reply.header("Cache-Control", "no-store");
+		const path = req.routeOptions.url;
+		if (path === "/health" || path === metadata || path === `${metadata}/mcp`)
+			return;
+		if (path !== "/mcp") return reply.code(401).send();
+		if (req.headers.origin && !allowed.has(req.headers.origin))
+			return reply.code(403).send();
+		if (req.url !== "/mcp") return reply.code(400).send();
+		const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
+		const status = token ? await authorize(config, keys, token) : 401;
+		if (status === 401) reply.header("WWW-Authenticate", challenge);
+		if (status !== 200) return reply.code(status).send();
+	});
+	app.get("/health", async () => ({ status: "ok" }));
+	for (const path of [metadata, `${metadata}/mcp`]) {
+		app.get(path, async () => ({
+			resource: config.resource,
+			authorization_servers: [config.issuer],
+			scopes_supported: [config.scope, "offline_access", "openid"],
+			bearer_methods_supported: ["header"],
+		}));
+	}
+	app.all("/mcp", async (req, reply) => {
+		if (req.method !== "POST")
+			return reply.header("Allow", "POST").code(405).send();
+		const server = new McpServer({ name: "mailpilot", version: "0.1.0-dev" });
+		server.registerTool(
+			"ping",
+			{
+				description: "Vérifie la connexion sans accéder aux mails.",
+				annotations: {
+					readOnlyHint: true,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: false,
+				},
+			},
+			() => ({ content: [{ type: "text", text: "pong" }] }),
+		);
+		const transport = new StreamableHTTPServerTransport({
+			enableJsonResponse: true,
+		});
+		await server.connect(transport);
+		reply.hijack();
+		reply.raw.setHeader("Cache-Control", "no-store");
+		reply.raw.once("close", () => void server.close());
+		try {
+			await transport.handleRequest(req.raw, reply.raw, req.body);
+		} catch {
+			if (!reply.raw.headersSent) reply.raw.writeHead(500);
+			reply.raw.end();
+		}
+	});
+	return app;
+}

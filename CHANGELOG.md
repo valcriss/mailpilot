@@ -1,0 +1,11 @@
+# Journal des modifications
+
+## En développement — J1
+
+- Ajout du serveur Fastify, du contrôle de configuration et du workflow de vérification TypeScript.
+- Reprise du profil OAuth du prototype avec découverte OIDC, validation JWKS et accès au seul outil ping.
+- Séparation des paramètres OIDC du backoffice et du serveur MCP.
+
+## J0 — validé
+
+- Recette du ping authentifié avec ChatGPT, Claude et MCP Inspector.

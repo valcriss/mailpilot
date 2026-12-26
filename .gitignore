@@ -2,3 +2,9 @@
 .env.local
 planning/04-jalon-0.md
 spikes/ds/
+node_modules/
+dist/
+coverage/
+*.sqlite*
+.env.*
+!.env.example

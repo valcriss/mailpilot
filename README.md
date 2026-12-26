@@ -1,11 +1,24 @@
-# MailPilot — Kit de développement v1.0.0
+# MailPilot
 **Cadrage validé le 26 décembre 2026 · Licence cible MIT**
 
 MailPilot est une passerelle MCP distante, auto-hébergée, mono-utilisateur et multi-comptes de messagerie. Elle permet à un assistant compatible de consulter et gérer des comptes IMAP/SMTP existants derrière OAuth, sans synchroniser durablement leur contenu.
 
-## Démarrer le projet
+## Développement du jalon 1
+
+Le jalon 0 est validé. Le serveur Fastify fournit la santé, la découverte OAuth et l’outil protégé `ping`. Les routes administratives restent fermées. Aucun accès aux messageries n’est activé.
+
+Avec Node 24 (version dans `.nvmrc`), lancer depuis la racine :
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+Les tests créent des clés temporaires et démarrent un serveur sur la boucle locale. Pour lancer le service, renseigner la [configuration](contracts/configuration.md) dans l’environnement, monter les secrets puis exécuter `npm start` après compilation. Le service écoute en HTTP interne derrière un proxy HTTPS.
+
+## Documents du projet
 1. Lire [AGENTS.md](AGENTS.md), puis [décisions](docs/01-decisions.md) et [cahier des charges](docs/02-fonctionnel.md).
-2. Réaliser le **jalon 0 de compatibilité OAuth/MCP** du [backlog](planning/01-backlog.md), avant d'implémenter les fonctionnalités métier. Vérifier également l’accès aux packages du design system auprès du propriétaire du projet.
+2. Consulter les jalons et leurs dépendances dans le [backlog](planning/01-backlog.md).
 3. Implémenter les contrats d'outils dans [contracts](contracts/), l'architecture et la sécurité dans [docs](docs/).
 4. Utiliser les exemples [deploy](deploy/) comme cible de configuration, pas comme une application déjà disponible.
 5. Exécuter le [plan de recette](planning/02-recette.md) et suivre la [stratégie de livraison](planning/03-livraison.md).
