@@ -6,8 +6,8 @@
     "node": "24.x"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "lint": "biome check src tests",
+    "build": "tsc -p tsconfig.json && tsc -p ui && vite build ui",
+    "lint": "biome check src tests ui",
     "test": "npm run build && node --test dist/tests/*.test.js",
     "check": "npm run lint && npm test",
     "start": "node dist/src/main.js",
@@ -26,6 +26,14 @@
     "@biomejs/biome": "2.6.12",
     "@types/node": "24.19.5",
     "@types/nodemailer": "8.0.2",
-    "typescript": "5.9.3"
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@valcriss/backoffice-ds-tokens": "0.3.3",
+    "@valcriss/backoffice-ds-ui": "0.3.3",
+    "@vitejs/plugin-react": "6.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
   }
 }

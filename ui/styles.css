@@ -1,0 +1,61 @@
+body {
+	margin: 0;
+	background: var(--ds-color-surface-page);
+	color: var(--ds-color-text-primary);
+	font-family: var(--ds-font-family-sans);
+}
+.layout {
+	display: flex;
+	min-height: 100vh;
+}
+.content {
+	flex: 1;
+	min-width: 0;
+	padding: var(--ds-space-6);
+	display: grid;
+	gap: var(--ds-space-4);
+	align-content: start;
+}
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--ds-space-2);
+	align-items: center;
+}
+.between {
+	justify-content: space-between;
+}
+.end {
+	justify-content: flex-end;
+}
+.form {
+	display: grid;
+	gap: var(--ds-space-4);
+}
+.section {
+	display: grid;
+	gap: var(--ds-space-3);
+	border: 0;
+	margin: 0;
+	padding: 0;
+}
+/* Cells keep one line so badges stay whole; the table scrolls when too narrow. */
+.content td,
+.content th {
+	white-space: nowrap;
+}
+.account {
+	display: grid;
+	text-align: start;
+}
+.account small {
+	color: var(--ds-color-text-secondary);
+	font-weight: normal;
+}
+/* A full-width badge needs a column wide enough for its label. */
+.status {
+	min-inline-size: 7em;
+}
+.actions {
+	flex-wrap: nowrap;
+}

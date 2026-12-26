@@ -4,6 +4,7 @@ import Fastify from "fastify";
 import type { JWTVerifyGetKey } from "jose";
 import type { Configuration } from "openid-client";
 import { type AccountServices, registerAccounts } from "./api/accounts.js";
+import { registerUi } from "./api/ui.js";
 import { authorize } from "./auth/access.js";
 import { registerAdmin } from "./auth/admin.js";
 import type { Config } from "./config/runtime.js";
@@ -100,6 +101,10 @@ export function createApp(
 	});
 	if (client) {
 		guard = registerAdmin(app, config, client, now);
+		if (!registerUi(app))
+			app.get("/admin", async (_req, reply) =>
+				reply.redirect("/api/admin/me", 303),
+			);
 		// Account routes exist only behind the administrator guard.
 		if (accountServices) registerAccounts(app, accountServices, now);
 	}

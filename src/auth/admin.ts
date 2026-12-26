@@ -7,6 +7,9 @@ import type { Config } from "../config/runtime.js";
 const flowCookie = "__Host-mp-flow";
 const sessionCookie = "__Host-mp-session";
 const flowSeconds = 300;
+// Hash of the one <style> React Aria injects for press handling; re-check the
+// browser console when the design system is upgraded.
+const pressStyle = "'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o='";
 const opaque = () => randomBytes(32).toString("base64url");
 function cookie(name: string, value: string, maxAge: number) {
 	return fastifyCookie.serialize(name, value, {
@@ -157,9 +160,6 @@ export function registerAdmin(
 		}
 	});
 
-	app.get("/admin", async (_req, reply) =>
-		reply.redirect("/api/admin/me", 303),
-	);
 	app.get("/api/admin/me", async () => ({
 		authenticated: true,
 		role: "owner",
@@ -194,7 +194,7 @@ export function registerAdmin(
 			.header("X-Content-Type-Options", "nosniff")
 			.header(
 				"Content-Security-Policy",
-				"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+				`default-src 'none'; script-src 'self'; style-src 'self' ${pressStyle}; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
 			);
 		const path = req.routeOptions.url;
 		if (
@@ -213,6 +213,9 @@ export function registerAdmin(
 			session.subject !== admin.subject
 		) {
 			sessions.delete(id);
+			// A browser opening the backoffice is sent to sign in; APIs get 401.
+			if (req.method === "GET" && path === "/admin")
+				return reply.redirect("/auth/login", 303);
 			return reply.code(401).send();
 		}
 		const origin = req.headers.origin;

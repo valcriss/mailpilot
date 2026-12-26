@@ -2,6 +2,7 @@
 
 ## En développement — J1
 
+- MP-013 — interface des comptes avec le design system Backoffice 0.3.3 : liste, ajout, édition, test et suppression confirmée.
 - MP-012 — API d’administration des comptes, preset SFR et tests de connexion sans envoi ni enregistrement obligatoire.
 - MP-011 — politique des connexions sortantes (SSRF, DNS, exceptions privées), TLS obligatoire et tests de connexion IMAP/SMTP sans envoi.
 - MP-010 — erreurs OAuth distinctes (`invalid_token`, `insufficient_scope`, 503 si les clés sont indisponibles) et tests de redécouverte, rotation et expiration.

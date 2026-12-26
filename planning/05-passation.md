@@ -2,15 +2,15 @@
 
 **État au 26 décembre 2026 · Branche `develop` · Dernier commit applicatif [fa53741](https://github.com/valcriss/mailpilot/commit/fa537418e02b9925fd7187d2223e702bb1b9e017)**
 
-**J0 est validé par le propriétaire. J1 est en cours.** MP-010, MP-011 et MP-012 sont terminés. La prochaine tâche est MP-013. Aucun accès à une boîte réelle n’est nécessaire pour ces travaux.
+**J0 est validé par le propriétaire. J1 est en cours.** MP-010 à MP-013 sont terminés, hors tests Playwright. La prochaine tâche est MP-014. Aucun accès à une boîte réelle n’est nécessaire pour ces travaux.
 
 | Où regarder | État au moment de la passation |
 |---|---|
 | [Branche develop](https://github.com/valcriss/mailpilot/tree/develop) | Code applicatif J1 sous `src/`. Le dernier push inclut MP-009. La branche locale était synchronisée avec GitHub avant rédaction de cette note. |
 | [CI J1 du commit fa53741](https://github.com/valcriss/mailpilot/actions/runs/51989821891) | Succès sur runner auto-hébergé Linux x64. Le contrôle local a passé 21 tests, dont 8 sur l’administration. |
 | Serveur de recette | Le dernier déploiement connu exécute le prototype [spikes/j0](../spikes/j0/). Seul `ping` est exposé comme outil MCP. Les routes web J1 n’y ont pas été déployées. |
-| Backoffice | Authentification implémentée. L’écran des comptes reste à créer. Après connexion, `/admin` redirige pour l’instant vers `/api/admin/me`. |
-| Messagerie | Le stockage des paramètres et des secrets est disponible. Les connexions IMAP/SMTP, l’API de gestion des comptes et les outils de messagerie restent à réaliser. |
+| Backoffice | Authentification et écran des comptes implémentés, pas encore déployés. |
+| Messagerie | Stockage, API des comptes et tests de connexion IMAP/SMTP disponibles. Le pool IMAP et les outils de messagerie restent à réaliser. |
 
 ## 1. Reprendre le travail
 
@@ -53,7 +53,7 @@ Le propriétaire valide chaque jalon. Il a demandé de travailler sur `develop` 
 1. **MP-010 — terminé.** Réponses OAuth et fenêtre de révocation dans [docs/04-oauth.md](../docs/04-oauth.md#réponses-du-serveur-j1-mp-010), tests T01–T04 dans [tests/oauth.test.ts](../tests/oauth.test.ts). Vérifié sur le serveur avec Node 24, puis contre la découverte et les clés Authentik réelles avec des jetons invalides. Reste à faire : jetons réels sur le code J1 après déploiement, et refus d'une ressource étrangère à l'échange de code dans un Authentik isolé.
 2. **MP-011 — terminé.** Politique dans [src/net/egress.ts](../src/net/egress.ts), connecteurs de test dans [src/net/mail.ts](../src/net/mail.ts), tests T10–T12 dans [tests/egress.test.ts](../tests/egress.test.ts) (openssl requis). Le pool IMAP (MP-014) et SMTP (MP-020) doivent repasser par la politique à chaque connexion.
 3. **MP-012 — terminé.** [API des comptes](../src/api/accounts.ts), voir [le contrat](../docs/06-donnees-api-ui.md). Dossiers spéciaux avec MP-014. Recette SFR réelle à faire avec un compte autorisé.
-4. **MP-013 — interface.** Intégrer le design system validé, respecter son guide et les contrats de composants. Ajouter la liste, la création et l’édition en modale ou page dédiée, les tests de connexion et les états d’erreur. Prévoir les tests clavier et Playwright.
+4. **MP-013 — interface livrée.** Code dans [ui/](../ui/), servie par [src/api/ui.ts](../src/api/ui.ts). Parcours vérifié à la main dans un navigateur sur données synthétiques (ajout avec preset SFR, test, suppression, Échap). Restent les tests Playwright automatisés et la recette SFR réelle. La politique CSP autorise par empreinte le style injecté par React Aria : revérifier la console à chaque montée de version.
 5. **MP-014 et 015 — première lecture MCP.** Construire le pool IMAP, les verrous, la reconnexion, les rôles de dossiers et l’invalidation à la désactivation ou au changement de génération. Implémenter `list_accounts`, `list_folders` et `count_messages` selon [tools.json](../contracts/tools.json). Vérifier T13 et les résultats partiels multi-comptes.
 6. **MP-029 et 030 — livraison de développement.** Ces travaux peuvent commencer en parallèle des étapes précédentes. Construire l’image J1 non-root, tester le volume privé, les secrets montés et le démarrage. Les fichiers [deploy](../deploy/) sont des modèles et le Dockerfile de J0 ne livre pas J1. Compléter la CI avec intégration, tests navigateur, contrôles de sécurité, Trivy et Renovate. Préparer la recette T07–T08 derrière le proxy, puis rejouer T05–T06 sur la nouvelle image.
 

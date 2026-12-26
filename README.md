@@ -7,7 +7,9 @@ MailPilot est une passerelle MCP distante, auto-hébergée, mono-utilisateur et 
 
 ## Développement du jalon 1
 
-Le jalon 0 est validé. Le serveur Fastify fournit la santé, la découverte OAuth et l’outil protégé `ping`. Le [parcours OIDC du backoffice](docs/04-oauth.md#parcours-administrateur-mp-009) démarre sur `/auth/login`. En attendant l’interface des comptes, `/admin` redirige après connexion vers le statut de session. Aucun accès aux messageries n’est activé.
+Le jalon 0 est validé. Le serveur Fastify fournit la santé, la découverte OAuth et l’outil protégé `ping`. Le [parcours OIDC du backoffice](docs/04-oauth.md#parcours-administrateur-mp-009) démarre sur `/auth/login`. `/admin` permet de gérer les comptes et de tester leur connexion. Aucun outil MCP ne lit encore les messages.
+
+Le design system vient de GitHub Packages, qui exige une authentification même pour un paquet public : définir `NODE_AUTH_TOKEN` avec un jeton ayant le droit `read:packages` avant `npm ci`. Ne jamais l’écrire dans le dépôt.
 
 Avec Node 24 (version dans `.nvmrc`), lancer depuis la racine :
 

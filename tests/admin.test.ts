@@ -263,7 +263,10 @@ test("T07 CSRF et origine obligatoires sur toutes les mutations, logout local et
 });
 test("T08 séparation des identités MCP/admin et refus des en-têtes forgés", async (t) => {
 	const f = await fixture(t);
-	for (const url of ["/admin", "/api/admin/me", "/api/admin/csrf"]) {
+	const forged = { "x-authentik-username": "admin-owner" };
+	const page = await f.app.inject({ url: "/admin", headers: forged });
+	assert.equal(page.headers.location, "/auth/login");
+	for (const url of ["/api/admin/me", "/api/admin/csrf"]) {
 		const r = await f.app.inject({
 			url,
 			headers: {
@@ -380,6 +383,33 @@ const draft = {
 	smtpPassword: "fixture-smtp",
 };
 const url = "/api/admin/accounts";
+
+test("MP-013 interface servie au seul propriétaire, sans accès au disque", async (t) => {
+	const f = await accountsFixture(t);
+	const anonymous = await f.app.inject("/admin");
+	assert.equal(anonymous.statusCode, 303);
+	assert.equal(anonymous.headers.location, "/auth/login");
+	const page = await f.get(f.session, "/admin");
+	assert.equal(page.statusCode, 200);
+	assert.match(String(page.headers["content-type"]), /^text\/html/);
+	assert.match(
+		String(page.headers["content-security-policy"]),
+		/script-src 'self';/,
+	);
+	const assets = [
+		...page.body.matchAll(/(?:src|href)="(\/admin\/assets\/[^"]+)"/g),
+	];
+	assert(assets.length >= 2);
+	for (const [, url = ""] of assets) {
+		assert.equal((await f.get(f.session, url)).statusCode, 200);
+		assert.equal((await f.app.inject(url)).statusCode, 401);
+	}
+	for (const name of ["..%2F..%2Fpackage.json", "%2e%2e", "missing.js"])
+		assert.notEqual(
+			(await f.get(f.session, `/admin/assets/${name}`)).statusCode,
+			200,
+		);
+});
 
 test("T09 comptes : cycle complet sans restituer de secret", async (t) => {
 	const f = await accountsFixture(t);
