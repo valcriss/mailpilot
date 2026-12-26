@@ -2,6 +2,7 @@
 
 ## En développement — J1
 
+- MP-011 — politique des connexions sortantes (SSRF, DNS, exceptions privées), TLS obligatoire et tests de connexion IMAP/SMTP sans envoi.
 - MP-010 — erreurs OAuth distinctes (`invalid_token`, `insufficient_scope`, 503 si les clés sont indisponibles) et tests de redécouverte, rotation et expiration.
 - MP-009 — connexion administrateur OIDC avec PKCE, sessions serveur et protection CSRF des mutations.
 - Stockage SQLite des comptes, migrations transactionnelles et secrets AES-256-GCM.

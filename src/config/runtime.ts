@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { isIP } from "node:net";
 import { isAbsolute } from "node:path";
+import { parsePrivateEndpoints } from "../net/egress.js";
 
 export class ConfigurationError extends Error {
 	constructor(field: string) {
@@ -86,9 +87,13 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
 	const logLevel = get("LOG_LEVEL", "info");
 	if (!["error", "warn", "info", "silent"].includes(logLevel))
 		reject("LOG_LEVEL");
-	// No private destinations until the egress policy is implemented.
-	if (get("ALLOW_PRIVATE_MAIL_ENDPOINTS", "[]") !== "[]")
+	const allowPrivate = get("ALLOW_PRIVATE_MAIL_ENDPOINTS", "[]");
+	let privateEndpoints: ReturnType<typeof parsePrivateEndpoints>;
+	try {
+		privateEndpoints = parsePrivateEndpoints(allowPrivate);
+	} catch {
 		reject("ALLOW_PRIVATE_MAIL_ENDPOINTS");
+	}
 	const key = loadKey(env);
 	const secret = readSecret(
 		get("ADMIN_OIDC_CLIENT_SECRET_FILE"),
@@ -104,6 +109,7 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
 		port: integer("PORT", 3000, 65535),
 		dataDir,
 		logLevel,
+		privateEndpoints,
 		trustProxy: proxy(env.TRUST_PROXY),
 		admin: {
 			issuer: adminIssuer,

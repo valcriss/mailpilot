@@ -2,7 +2,7 @@
 
 **État au 26 décembre 2026 · Branche `develop` · Dernier commit applicatif [fa53741](https://github.com/valcriss/mailpilot/commit/fa537418e02b9925fd7187d2223e702bb1b9e017)**
 
-**J0 est validé par le propriétaire. J1 est en cours.** MP-010 est terminé sur le serveur Fastify. La prochaine tâche est MP-011, avant toute connexion à un serveur de messagerie. Aucun accès à une boîte réelle n’est nécessaire pour ces travaux.
+**J0 est validé par le propriétaire. J1 est en cours.** MP-010 et MP-011 sont terminés. La prochaine tâche est MP-012. Aucun accès à une boîte réelle n’est nécessaire pour ces travaux.
 
 | Où regarder | État au moment de la passation |
 |---|---|
@@ -51,7 +51,7 @@ Le propriétaire valide chaque jalon. Il a demandé de travailler sur `develop` 
 ## 3. Terminer J1 dans cet ordre
 
 1. **MP-010 — terminé.** Réponses OAuth et fenêtre de révocation dans [docs/04-oauth.md](../docs/04-oauth.md#réponses-du-serveur-j1-mp-010), tests T01–T04 dans [tests/oauth.test.ts](../tests/oauth.test.ts). Vérifié sur le serveur avec Node 24, puis contre la découverte et les clés Authentik réelles avec des jetons invalides. Reste à faire : jetons réels sur le code J1 après déploiement, et refus d'une ressource étrangère à l'échange de code dans un Authentik isolé.
-2. **MP-011 — connexions sortantes.** Centraliser la validation des hôtes, ports, réponses DNS et adresses IPv4/IPv6. Épingler l’adresse validée au socket et conserver le nom pour TLS. Tester T11–T12, dont DNS rebinding, certificats invalides, refus de STARTTLS et exceptions privées strictement ciblées. Suivre [les règles de sécurité](../docs/05-securite.md).
+2. **MP-011 — terminé.** Politique dans [src/net/egress.ts](../src/net/egress.ts), connecteurs de test dans [src/net/mail.ts](../src/net/mail.ts), tests T10–T12 dans [tests/egress.test.ts](../tests/egress.test.ts) (openssl requis). Le pool IMAP (MP-014) et SMTP (MP-020) doivent repasser par la politique à chaque connexion.
 3. **MP-012 — API des comptes.** Raccorder le dépôt SQLite au [contrat HTTP](../docs/06-donnees-api-ui.md). Ajouter les DTO expurgés, presets, tests IMAP et SMTP sans envoi et gestion des erreurs. Couvrir T09–T12 avec des services isolés. Le serveur doit accepter un test de configuration sans enregistrer le compte.
 4. **MP-013 — interface.** Intégrer le design system validé, respecter son guide et les contrats de composants. Ajouter la liste, la création et l’édition en modale ou page dédiée, les tests de connexion et les états d’erreur. Prévoir les tests clavier et Playwright.
 5. **MP-014 et 015 — première lecture MCP.** Construire le pool IMAP, les verrous, la reconnexion, les rôles de dossiers et l’invalidation à la désactivation ou au changement de génération. Implémenter `list_accounts`, `list_folders` et `count_messages` selon [tools.json](../contracts/tools.json). Vérifier T13 et les résultats partiels multi-comptes.
