@@ -1,0 +1,26 @@
+# Authentification et compatibilité OAuth/MCP
+## Cible
+MailPilot est **serveur de ressources** MCP ; il ne fabrique pas d'access tokens. Authentik est le profil de référence, autres IdP (Keycloak etc.) possibles s'ils satisfont le contrat réel. Le backoffice constitue un client OIDC séparé et confidentiel. Le seul propriétaire autorisé est la paire issuer + subject configurée explicitement au démarrage ; aucun email mutable comme identifiant d'autorisation.
+
+## Jalon préalable obligatoire
+1. Confirmer que le plan et l'interface ChatGPT utilisés autorisent réellement la connexion du MCP personnalisé ; la documentation publique distingue le support complet sur Business/Enterprise/Edu. Ne pas promettre l'accès Plus ni demander un upgrade sans validation du propriétaire.
+2. Relever versions SDK/protocole et Authentik réellement disponibles. Comparer les modes : OAuth Client ID Metadata Documents (CIMD, à privilégier si support de bout en bout), client enregistré statiquement (si UI client le permet), DCR pour compatibilité. DCR est déprécié dans la révision MCP 2026-07-28 ; ne pas l'activer largement par défaut. Authentik annonce DCR depuis 2026.8 ; cela ne prouve pas à lui seul la compatibilité.
+3. Tester un outil neutre (ping authentifié) en environnement recette HTTPS depuis ChatGPT, Claude, Inspector. Vérifier découverte, redirection, consentement, PKCE S256, ressource/audience, renouvellement, rejet de tokens étrangers/autres sujets, révocation/expiration. Ne pas utiliser de vrais mails dans ce spike.
+4. Si l'IdP ne délivre pas de token adéquat ou si le client ne sait pas s'enregistrer : documenter le résultat, choisir un mode IdP compatible, demander décision si une passerelle d'autorisation conforme ou changement d'IdP est nécessaire. Ne pas « corriger » en désactivant les contrôles.
+
+## Serveur de ressources
+- URL canonique publique HTTPS EXTERNAL_BASE_URL + /mcp ; jamais dérivée d'un Host arbitraire. Reverse proxy de confiance explicitement configuré.
+- Publier la métadonnée de ressource protégée RFC 9728 à /.well-known/oauth-protected-resource/mcp (ou URL de découverte conforme configurée), indiquer cette URL via WWW-Authenticate en 401 ; le champ resource correspond à l'URL canonique MCP.
+- Exemple conceptuel :
+```json
+{"resource":"https://mailpilot.example.net/mcp","authorization_servers":["https://auth.example.net/application/o/mailpilot/"],"scopes_supported":["mailpilot:access"],"bearer_methods_supported":["header"]}
+```
+- Discovery IdP RFC 8414/OIDC ; issuer strict ; endpoints HTTPS configurés et validés, PKCE S256, redirections exactes et resource RFC 8707 ; vérifier audience dédiée à la ressource et scope mailpilot:access. Le format d'audience exact doit être validé avec le profil IdP. Aucun jeton tiers ou ID token accepté.
+- JWT : algorithmes autorisés et asymétriques, signature JWKS, kid, exp/nbf/iss/aud/sub/scope, horloge bornée, clé renouvelée avec cache et refresh contrôlé. Pas de trust jku/x5u arbitraire. Access tokens opaques seulement si introspection IdP authentifiée vérifiant active, audience, issuer et subject ; sinon hors profil V1.
+- 401 pour jeton absent/invalid/expiré, 403 pour identité/scope insuffisant ; ne pas divulguer comptes/identifiants. Contrôler chaque appel y compris list tools. Journaliser identité de client uniquement si claim fiable, sinon unknown.
+- TTL access token recommandé 5–15 min ; refresh côté client/IdP, jamais stocké par MailPilot pour MCP. Révocation IdP dépend du mode de validation : JWT offline peut rester valide jusqu'à exp ; prévoir kill switch local et courtes durées. Aucun token n'est transmis aux serveurs IMAP/SMTP.
+- Valider Origin lorsque présent selon le SDK et les exigences transport, CORS fermé par défaut, pas de confiance dans un proxy non déclaré. Accepter les clients non navigateur sans Origin si Bearer valide.
+
+## Backoffice
+- OIDC Authorization Code + PKCE, client confidentiel dédié, callback exact /auth/callback, state/nonce, validation ID token par bibliothèque et owner policy identique. Session côté serveur avec identifiant opaque aléatoire : stockage temporaire (perte au redémarrage acceptée), TTL inactivité 30 min et absolu 8 h proposés ; rotation après login. Cookie __Host- préfixé, Secure, HttpOnly, SameSite=Lax, Path=/ ; CSRF sur toutes mutations, contrôle Origin. Logout local et logout IdP si support. Stocker uniquement éléments nécessaires à la session, jamais refresh token inutile.
+- Configuration de l'owner par paire immuable via secret/config de bootstrap ; pas de création automatique du premier utilisateur. Si subject mappé différemment entre clients, définir mapping explicite vérifié à la recette, pas de rapprochement par email.

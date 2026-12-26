@@ -1,0 +1,11 @@
+http = request.http_request
+if not http:
+    return False
+params = http.POST if http.method == "POST" else http.GET
+return (
+    params.getlist("resource") == ["https://mailpilot.example.net/mcp"]
+    and params.getlist("code_challenge_method") == ["S256"]
+    and len(params.getlist("code_challenge")) == 1
+    and len(params.get("code_challenge", "")) == 43
+    and params.getlist("response_type") == ["code"]
+)

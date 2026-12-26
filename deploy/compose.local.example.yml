@@ -1,0 +1,54 @@
+# Variante standalone : reverse proxy HTTPS externe obligatoire. Adapter TRUST_PROXY.
+# Modèle cible : l'image et le CLI sont à développer et publier.
+services:
+  mailpilot:
+    image: ${MAILPILOT_IMAGE:?image requise}
+    restart: unless-stopped
+    init: true
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PORT: "3000"
+      DATA_DIR: /data
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?URL requise}
+      OAUTH_ISSUER: ${OAUTH_ISSUER:?issuer requis}
+      OAUTH_AUDIENCE: ${OAUTH_AUDIENCE:?audience requise}
+      OAUTH_SCOPE: ${OAUTH_SCOPE:-mailpilot:access}
+      OWNER_SUBJECT: ${OWNER_SUBJECT:?owner requis}
+      ADMIN_OIDC_CLIENT_ID: ${ADMIN_OIDC_CLIENT_ID:?client requis}
+      ADMIN_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+      MASTER_KEY_FILE: /run/secrets/mailpilot_master_key
+      TRUST_PROXY: ${TRUST_PROXY:?proxy requis}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    secrets:
+      - mailpilot_master_key
+      - oidc_client_secret
+    volumes:
+      - mailpilot_data:/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=96m,uid=10001,gid=10001,mode=0700
+    ports:
+      - "127.0.0.1:3000:3000"
+    mem_limit: 512m
+    pids_limit: 128
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  mailpilot_data:
+secrets:
+  mailpilot_master_key:
+    file: ./secrets/master_key
+  oidc_client_secret:
+    file: ./secrets/oidc_client_secret
