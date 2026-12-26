@@ -18,6 +18,7 @@ UID refs et messages ne sont pas des lignes DB permanentes. Les états de dossie
 | Méthode | Route | Fonction |
 |---|---|---|
 | GET | /api/admin/me | session propriétaire, statut sans jeton |
+| GET | /api/admin/csrf | jeton anti-CSRF de la session, réponse non stockable |
 | GET | /api/admin/dashboard | version, comptes, états derniers tests, erreurs récentes |
 | GET/POST | /api/admin/accounts | liste expurgée / création |
 | GET/PATCH/DELETE | /api/admin/accounts/:id | détails sans secret / édition / suppression config uniquement |

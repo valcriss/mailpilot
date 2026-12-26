@@ -26,4 +26,4 @@ L'URL canonique /mcp dérive de PUBLIC_BASE_URL ; redirect_uri backoffice /auth/
 
 Le profil Authentik utilise une audience et un client MCP égaux à l’URL canonique /mcp. La découverte OIDC doit annoncer le même issuer et des clés JWKS de même origine. Le propriétaire du backoffice est configuré séparément pour les installations à issuer par application. Vérifier les deux sujets avant activation du backoffice.
 
-TRUST_PROXY accepte une adresse IP ou un CIDR explicite, sans /0. En son absence aucun proxy n’est approuvé. Les exceptions réseau privées sont refusées jusqu’à MP-011. Les variables de session et de journalisation sont validées au démarrage, leurs services restent à intégrer.
+TRUST_PROXY accepte une adresse IP ou un CIDR explicite, sans /0. En son absence aucun proxy n’est approuvé. Les exceptions réseau privées sont refusées jusqu’à MP-011. Les sessions appliquent les deux délais configurés. Le niveau de journalisation est validé mais le service de journalisation reste à intégrer.

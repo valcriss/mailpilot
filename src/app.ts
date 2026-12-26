@@ -2,17 +2,25 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import Fastify from "fastify";
 import type { JWTVerifyGetKey } from "jose";
+import type { Configuration } from "openid-client";
 import { authorize } from "./auth/access.js";
+import { registerAdmin } from "./auth/admin.js";
 import type { Config } from "./config/runtime.js";
 
 const metadata = "/.well-known/oauth-protected-resource";
-export function createApp(config: Config, keys: JWTVerifyGetKey) {
+export function createApp(
+	config: Config,
+	keys: JWTVerifyGetKey,
+	client?: Configuration,
+	now: () => number = Date.now,
+) {
 	const app = Fastify({
 		trustProxy: config.trustProxy,
 		logger: false,
 		bodyLimit: 65536,
 		requestTimeout: 15000,
 	});
+	let guard: ReturnType<typeof registerAdmin> | undefined;
 	const allowed = new Set([
 		config.base,
 		"https://chatgpt.com",
@@ -25,7 +33,10 @@ export function createApp(config: Config, keys: JWTVerifyGetKey) {
 		const path = req.routeOptions.url;
 		if (path === "/health" || path === metadata || path === `${metadata}/mcp`)
 			return;
-		if (path !== "/mcp") return reply.code(401).send();
+		if (path !== "/mcp") {
+			if (!guard) return reply.code(401).send();
+			return guard(req, reply);
+		}
 		if (req.headers.origin && !allowed.has(req.headers.origin))
 			return reply.code(403).send();
 		if (req.url !== "/mcp") return reply.code(400).send();
@@ -74,5 +85,6 @@ export function createApp(config: Config, keys: JWTVerifyGetKey) {
 			reply.raw.end();
 		}
 	});
+	if (client) guard = registerAdmin(app, config, client, now);
 	return app;
 }

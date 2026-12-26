@@ -24,3 +24,16 @@ MailPilot est **serveur de ressources** MCP ; il ne fabrique pas d'access tokens
 ## Backoffice
 - OIDC Authorization Code + PKCE, client confidentiel dédié, callback exact /auth/callback, state/nonce, validation ID token par bibliothèque et owner policy identique. Session côté serveur avec identifiant opaque aléatoire : stockage temporaire (perte au redémarrage acceptée), TTL inactivité 30 min et absolu 8 h proposés ; rotation après login. Cookie __Host- préfixé, Secure, HttpOnly, SameSite=Lax, Path=/ ; CSRF sur toutes mutations, contrôle Origin. Logout local et logout IdP si support. Stocker uniquement éléments nécessaires à la session, jamais refresh token inutile.
 - Configuration de l'owner par paire immuable via secret/config de bootstrap ; pas de création automatique du premier utilisateur. Si subject mappé différemment entre clients, définir mapping explicite vérifié à la recette, pas de rapprochement par email.
+
+## Parcours administrateur MP-009
+
+Configurer le client confidentiel avec le flux code, la méthode client_secret_basic, le scope openid et le callback HTTPS exact PUBLIC_BASE_URL suivi de /auth/callback. Le service utilise ADMIN_OIDC_ISSUER et ADMIN_OWNER_SUBJECT, avec OWNER_SUBJECT comme valeur de repli quand les deux applications partagent le même sujet. L’IdP doit annoncer RS256, S256 et des points de terminaison HTTPS sur la même origine que cet issuer. Le serveur vérifie la signature de l’ID token via JWKS. La MFA reste pilotée par le flux Authentik.
+
+1. Naviguer vers `/auth/login`. Le serveur prépare une transaction valable cinq minutes, liée au navigateur par un cookie opaque. Le callback vérifie state, nonce, PKCE et identité et consomme la transaction avant l’échange réseau.
+2. Après connexion, `/admin` mène provisoirement à `/api/admin/me`. Seuls le statut et le rôle sont exposés. Le navigateur reçoit un identifiant de session renouvelé, temporaire et indépendant de l’accès MCP. Le serveur ne conserve aucun jeton OAuth en session.
+3. Lire `GET /api/admin/csrf` depuis la même origine. Garder la valeur csrfToken en mémoire. Pour toute écriture, envoyer cette valeur dans `X-CSRF-Token` et laisser le navigateur définir Origin. Une session absente ou expirée renvoie 401, un contrôle CSRF ou Origin refusé renvoie 403.
+4. Appeler `POST /auth/logout` avec ces mêmes protections et `Accept: application/json`. La session locale est invalidée immédiatement. En cas de réponse JSON, naviguer vers logoutUrl sans transférer les en-têtes de la requête. Sans point de déconnexion IdP, la réponse est 204. Sans demande JSON et avec un point de déconnexion, le serveur répond par une redirection 303.
+
+La mémoire est limitée à 256 transactions en attente et 32 sessions. Une limite atteinte renvoie 429. Les sessions expirent après 30 minutes sans activité et au plus tard après huit heures par défaut. Redémarrer le service invalide toutes les sessions locales. Ne pas journaliser les cookies, paramètres de callback, en-têtes CSRF ou réponses contenant des jetons, y compris au niveau du proxy.
+
+Les tests T07 et T08 utilisent une découverte, un échange de code et des signatures de test contrôlés. Pour la recette réelle, vérifier en navigateur le consentement, le flux MFA du propriétaire, le refus d’un second compte et la déconnexion Authentik derrière le proxy HTTPS.
