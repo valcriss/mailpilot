@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, develop]
-    paths: ['src/**', 'tests/**', 'ui/**', 'package*.json', 'biome.json', '.npmrc', 'tsconfig.json', '.nvmrc', '.github/workflows/j1.yml']
+    paths: ['src/**', 'tests/**', 'ui/**', 'package*.json', 'biome.json', '.npmrc', 'tsconfig.json', '.nvmrc', 'Dockerfile', '.dockerignore', '.github/workflows/j1.yml']
 permissions:
   contents: read
   packages: read
@@ -24,3 +24,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run check
+      - name: Construire l'image et vérifier l'utilisateur
+        run: |
+          docker build -t "mailpilot:$GITHUB_SHA" .
+          test "$(docker run --rm "mailpilot:$GITHUB_SHA" id -u)" = 10001
+      - if: always()
+        run: docker image rm "mailpilot:$GITHUB_SHA" || true

@@ -18,6 +18,8 @@ npm ci --ignore-scripts
 npm run check
 ```
 
+Pour construire l’image de développement, compiler d’abord puis lancer `docker build -t mailpilot:dev .`. Les modèles de [deploy](deploy/) l’attendent dans `MAILPILOT_IMAGE`.
+
 Les tests créent des clés temporaires et démarrent un serveur sur la boucle locale. Pour lancer le service, renseigner la [configuration](contracts/configuration.md) dans l’environnement, monter les secrets puis exécuter `npm start` après compilation. Le service écoute en HTTP interne derrière un proxy HTTPS.
 
 Le démarrage nécessite désormais un volume SQLite privé et une clé externe. Voir le [guide du stockage et de la rotation des clés](docs/10-stockage.md).

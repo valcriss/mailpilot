@@ -1,4 +1,4 @@
-# Modèle cible : l'image et le CLI sont à développer et publier.
+# Aucune image n'est encore publiée : construire avec `npm ci && npm run build && docker build`.
 services:
   mailpilot:
     image: ${MAILPILOT_IMAGE:?image requise}
@@ -21,6 +21,7 @@ services:
       ADMIN_OIDC_CLIENT_ID: ${ADMIN_OIDC_CLIENT_ID:?client requis}
       ADMIN_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
       MASTER_KEY_FILE: /run/secrets/mailpilot_master_key
+      ALLOW_PRIVATE_MAIL_ENDPOINTS: ${ALLOW_PRIVATE_MAIL_ENDPOINTS:-[]}
       TRUST_PROXY: ${TRUST_PROXY:?proxy requis}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     secrets:
