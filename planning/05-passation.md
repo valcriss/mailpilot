@@ -2,7 +2,7 @@
 
 **État au 26 décembre 2026 · Branche `develop` · Dernier commit applicatif [fa53741](https://github.com/valcriss/mailpilot/commit/fa537418e02b9925fd7187d2223e702bb1b9e017)**
 
-**J0 est validé par le propriétaire. J1 est en cours.** MP-010 à MP-013 sont terminés, hors tests Playwright. La prochaine tâche est MP-014. Aucun accès à une boîte réelle n’est nécessaire pour ces travaux.
+**Développement arrêté à la demande du propriétaire le 26 décembre 2026.** MailPilot est retiré du serveur : SFR refuse l’adresse de l’hébergement et aucun relais n’est retenu. Ne pas redéployer ni reprendre sans nouvelle demande. Le tableau et les sections ci-dessous décrivent l’état atteint avant le retrait.
 
 | Où regarder | État au moment de la passation |
 |---|---|

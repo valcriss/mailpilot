@@ -5,6 +5,10 @@ MailPilot est une passerelle MCP distante, auto-hébergée, mono-utilisateur et 
 
 [Passation pour le prochain agent — avancement, limites et ordre de reprise](planning/05-passation.md)
 
+## Limite connue et état du projet
+
+Le 26 décembre 2026, le service a été retiré du serveur d’hébergement à la demande du propriétaire. SFR, le fournisseur visé en premier, refuse les connexions depuis l’adresse de ce serveur alors qu’il les accepte depuis une connexion résidentielle. Aucun relais n’est prévu. Voir [les protocoles](docs/07-protocoles.md). La compatibilité d’autres fournisseurs depuis un hébergeur n’est pas vérifiée.
+
 ## Développement du jalon 1
 
 Le jalon 0 est validé. Le serveur Fastify fournit la santé, la découverte OAuth et l’outil protégé `ping`. Le [parcours OIDC du backoffice](docs/04-oauth.md#parcours-administrateur-mp-009) démarre sur `/auth/login`. `/admin` permet de gérer les comptes et de tester leur connexion. Aucun outil MCP ne lit encore les messages.
