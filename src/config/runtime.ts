@@ -89,12 +89,7 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
 	// No private destinations until the egress policy is implemented.
 	if (get("ALLOW_PRIVATE_MAIL_ENDPOINTS", "[]") !== "[]")
 		reject("ALLOW_PRIVATE_MAIL_ENDPOINTS");
-	if ((env.MASTER_KEY === undefined) === (env.MASTER_KEY_FILE === undefined))
-		reject("MASTER_KEY");
-	const raw =
-		env.MASTER_KEY ?? readSecret(get("MASTER_KEY_FILE"), "MASTER_KEY_FILE");
-	const key = Buffer.from(raw, "base64");
-	if (key.length !== 32 || key.toString("base64") !== raw) reject("MASTER_KEY");
+	const key = loadKey(env);
 	const secret = readSecret(
 		get("ADMIN_OIDC_CLIENT_SECRET_FILE"),
 		"ADMIN_OIDC_CLIENT_SECRET_FILE",
@@ -122,3 +117,13 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
 	};
 }
 export type Config = ReturnType<typeof loadConfig>;
+
+export function loadKey(env: NodeJS.ProcessEnv) {
+	if ((env.MASTER_KEY === undefined) === (env.MASTER_KEY_FILE === undefined))
+		reject("MASTER_KEY");
+	const raw =
+		env.MASTER_KEY ?? readSecret(env.MASTER_KEY_FILE ?? "", "MASTER_KEY_FILE");
+	const key = Buffer.from(raw, "base64");
+	if (key.length !== 32 || key.toString("base64") !== raw) reject("MASTER_KEY");
+	return key;
+}

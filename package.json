@@ -10,7 +10,8 @@
     "lint": "biome check src tests",
     "test": "npm run build && node --test dist/tests/*.test.js",
     "check": "npm run lint && npm test",
-    "start": "node dist/src/main.js"
+    "start": "node dist/src/main.js",
+    "storage": "node dist/src/cli/storage.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
