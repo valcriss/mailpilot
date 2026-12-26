@@ -8,8 +8,8 @@
 |---|---|
 | [Branche develop](https://github.com/valcriss/mailpilot/tree/develop) | Code applicatif J1 sous `src/`. Le dernier push inclut MP-009. La branche locale était synchronisée avec GitHub avant rédaction de cette note. |
 | [CI J1 du commit fa53741](https://github.com/valcriss/mailpilot/actions/runs/51989821891) | Succès sur runner auto-hébergé Linux x64. Le contrôle local a passé 21 tests, dont 8 sur l’administration. |
-| Serveur de recette | Le dernier déploiement connu exécute le prototype [spikes/j0](../spikes/j0/). Seul `ping` est exposé comme outil MCP. Les routes web J1 n’y ont pas été déployées. |
-| Backoffice | Authentification et écran des comptes implémentés, pas encore déployés. |
+| Serveur de recette | J1 (commit d18dcba) remplace le prototype J0 depuis le 26 décembre 2026, avec l’accord du propriétaire. Vérifié : réponses externes sans jeton, redirection vers Authentik et `ping` avec un jeton réel. La connexion interactive au backoffice reste à confirmer. |
+| Backoffice | Authentification et écran des comptes déployés. |
 | Messagerie | Stockage, API des comptes et tests de connexion IMAP/SMTP disponibles. Le pool IMAP et les outils de messagerie restent à réaliser. |
 
 ## 1. Reprendre le travail
@@ -72,4 +72,4 @@ Le propriétaire valide chaque jalon. Il a demandé de travailler sur `develop` 
 
 Le dépôt GitHub est public. Sur le poste d’origine, consulter si disponibles le rapport local `planning/04-jalon-0.md`, le prototype privé `spikes/ds/` et les paramètres locaux de recette. Ces éléments sont ignorés par Git. Ils ne seront pas présents dans un clone neuf. Les accès SSH et MCP d’infrastructure dépendent de la session de travail. Ne pas publier les valeurs de configuration, identifiants, cookies, clés ou journaux du serveur.
 
-Conserver l’instance de recette opérationnelle jusqu’à une bascule explicitement préparée. Ne pas modifier les migrations déjà appliquées. Ne jamais journaliser de contenu mail ou de secret. Pour les évolutions IMAP, utiliser compte, dossier, UIDVALIDITY et UID. Aucun EXPUNGE global. Pour SMTP, ne jamais répéter automatiquement un envoi ambigu. Voir [les protocoles](../docs/07-protocoles.md) et [la stratégie de livraison](03-livraison.md).
+L’instance J0 est arrêtée et conservée sur le serveur. Retour arrière : démarrer son conteneur puis restaurer le fichier Traefik sauvegardé dans le dossier Compose de J1. La clé de chiffrement n’existe que dans les secrets du serveur : la sauvegarder hors du volume. Ne pas modifier les migrations déjà appliquées. Ne jamais journaliser de contenu mail ou de secret. Pour les évolutions IMAP, utiliser compte, dossier, UIDVALIDITY et UID. Aucun EXPUNGE global. Pour SMTP, ne jamais répéter automatiquement un envoi ambigu. Voir [les protocoles](../docs/07-protocoles.md) et [la stratégie de livraison](03-livraison.md).
