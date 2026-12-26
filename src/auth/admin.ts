@@ -31,6 +31,13 @@ function matches(actual: string | undefined, expected: string) {
 		timingSafeEqual(bytes, Buffer.from(expected))
 	);
 }
+// Static page: nothing from the callback request is echoed.
+const restart = `<!doctype html><html lang="fr"><meta charset="utf-8"><title>MailPilot</title>
+<h1>La connexion n’a pas abouti</h1>
+<p>Elle doit être terminée en moins de cinq minutes.</p>
+<p><a href="/auth/login">Recommencer</a></p>`;
+const retry = (reply: FastifyReply) =>
+	reply.code(400).type("text/html; charset=utf-8").send(restart);
 type Flow = { state: string; nonce: string; verifier: string; expires: number };
 type Session = {
 	issuer: string;
@@ -114,7 +121,7 @@ export function registerAdmin(
 			states.length !== 1 ||
 			!matches(states[0], flow.state)
 		)
-			return reply.code(400).send();
+			return retry(reply);
 		// Consume before any network I/O, including failed exchanges.
 		flows.delete(id);
 		reply.header("Set-Cookie", cookie(flowCookie, "", 0));
@@ -122,7 +129,7 @@ export function registerAdmin(
 			url.searchParams.has("error") ||
 			url.searchParams.getAll("code").length !== 1
 		)
-			return reply.code(400).send();
+			return retry(reply);
 		try {
 			const tokens = await oidc.authorizationCodeGrant(client, url, {
 				expectedNonce: flow.nonce,

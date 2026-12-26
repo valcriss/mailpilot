@@ -170,7 +170,10 @@ test("T07 OIDC lié au navigateur, state, PKCE et usage unique", async (t) => {
 	assert.equal(f.count(), 1);
 	const stale = await f.start();
 	f.advance(300);
-	assert.equal((await f.get(stale.cookie, stale.url)).statusCode, 400);
+	const expired = await f.get(stale.cookie, stale.url);
+	assert.equal(expired.statusCode, 400);
+	assert.match(expired.body, /href="\/auth\/login"/);
+	assert(!expired.body.includes("fixture"));
 });
 test("T07 rejet des identités, nonce, audience, expiration et signature incorrects", async (t) => {
 	const f = await fixture(t);

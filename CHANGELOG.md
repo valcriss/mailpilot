@@ -2,6 +2,7 @@
 
 ## En développement — J1
 
+- Une connexion expirée ou refusée affiche un message et un lien pour recommencer au lieu d’une page vide.
 - MP-029 — image non-root de développement, volume `/data` privé, construite en CI.
 - MP-013 — interface des comptes avec le design system Backoffice 0.3.3 : liste, ajout, édition, test et suppression confirmée.
 - MP-012 — API d’administration des comptes, preset SFR et tests de connexion sans envoi ni enregistrement obligatoire.
