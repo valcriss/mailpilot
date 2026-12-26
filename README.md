@@ -3,6 +3,8 @@
 
 MailPilot est une passerelle MCP distante, auto-hébergée, mono-utilisateur et multi-comptes de messagerie. Elle permet à un assistant compatible de consulter et gérer des comptes IMAP/SMTP existants derrière OAuth, sans synchroniser durablement leur contenu.
 
+[Passation pour le prochain agent — avancement, limites et ordre de reprise](planning/05-passation.md)
+
 ## Développement du jalon 1
 
 Le jalon 0 est validé. Le serveur Fastify fournit la santé, la découverte OAuth et l’outil protégé `ping`. Le [parcours OIDC du backoffice](docs/04-oauth.md#parcours-administrateur-mp-009) démarre sur `/auth/login`. En attendant l’interface des comptes, `/admin` redirige après connexion vers le statut de session. Aucun accès aux messageries n’est activé.
