@@ -2,7 +2,7 @@
 
 **État au 26 décembre 2026 · Branche `develop` · Dernier commit applicatif [fa53741](https://github.com/valcriss/mailpilot/commit/fa537418e02b9925fd7187d2223e702bb1b9e017)**
 
-**Développement arrêté à la demande du propriétaire le 26 décembre 2026.** MailPilot est retiré du serveur : SFR refuse l’adresse de l’hébergement et aucun relais n’est retenu. Ne pas redéployer ni reprendre sans nouvelle demande. Le tableau et les sections ci-dessous décrivent l’état atteint avant le retrait.
+**Développement arrêté à la demande du propriétaire le 26 décembre 2026.** MailPilot est retiré du serveur : SFR refuse l’adresse de l’hébergement et aucun relais n’est retenu. Ne pas redéployer ni reprendre sans nouvelle demande. Le serveur a été nettoyé (conteneurs, images, volume, secrets, routage, runner GitHub, applications Authentik) et les workflows GitHub Actions sont désactivés : une reprise repart d’une installation neuve. Le tableau et les sections ci-dessous décrivent l’état atteint avant le retrait.
 
 | Où regarder | État au moment de la passation |
 |---|---|
