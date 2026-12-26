@@ -1,4 +1,9 @@
-import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
+import {
+	createRemoteJWKSet,
+	errors,
+	type JWTVerifyGetKey,
+	jwtVerify,
+} from "jose";
 import type { Config } from "../config/runtime.js";
 
 export async function discoverKeys(issuer: string) {
@@ -30,12 +35,29 @@ export async function discoverKeys(issuer: string) {
 	return keys;
 }
 
+export type Access =
+	| "granted"
+	| "invalid_token"
+	| "insufficient_scope"
+	| "forbidden"
+	| "unavailable";
+
+// Network failures and unusable JWKS responses say nothing about the token.
+function keysUnavailable(error: unknown) {
+	return (
+		!(error instanceof errors.JOSEError) ||
+		error instanceof errors.JWKSTimeout ||
+		error instanceof errors.JWKSInvalid ||
+		error.code === errors.JOSEError.code
+	);
+}
+
 // Authentik profile verified in J0. ID-token claim mappings must remain disabled.
 export async function authorize(
 	config: Config,
 	keys: JWTVerifyGetKey,
 	token: string,
-) {
+): Promise<Access> {
 	try {
 		const { payload: p, protectedHeader: h } = await jwtVerify(token, keys, {
 			issuer: config.issuer,
@@ -59,15 +81,15 @@ export async function authorize(
 			p.act ||
 			p.cnf
 		)
-			return 401;
+			return "invalid_token";
+		if (p.sub !== config.owner) return "forbidden";
 		if (
-			p.sub !== config.owner ||
 			typeof p.scope !== "string" ||
 			!p.scope.split(" ").includes(config.scope)
 		)
-			return 403;
-		return 200;
-	} catch {
-		return 401;
+			return "insufficient_scope";
+		return "granted";
+	} catch (error) {
+		return keysUnavailable(error) ? "unavailable" : "invalid_token";
 	}
 }

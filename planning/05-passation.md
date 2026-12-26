@@ -2,7 +2,7 @@
 
 **État au 26 décembre 2026 · Branche `develop` · Dernier commit applicatif [fa53741](https://github.com/valcriss/mailpilot/commit/fa537418e02b9925fd7187d2223e702bb1b9e017)**
 
-**J0 est validé par le propriétaire. J1 est en cours.** La prochaine tâche recommandée est de terminer MP-010 sur le serveur Fastify, puis de traiter MP-011 avant toute connexion à un serveur de messagerie. Aucun accès à une boîte réelle n’est nécessaire pour ces travaux.
+**J0 est validé par le propriétaire. J1 est en cours.** MP-010 est terminé sur le serveur Fastify. La prochaine tâche est MP-011, avant toute connexion à un serveur de messagerie. Aucun accès à une boîte réelle n’est nécessaire pour ces travaux.
 
 | Où regarder | État au moment de la passation |
 |---|---|
@@ -50,7 +50,7 @@ Le propriétaire valide chaque jalon. Il a demandé de travailler sur `develop` 
 
 ## 3. Terminer J1 dans cet ordre
 
-1. **MP-010 — protection du serveur MCP.** Partir de la découverte RFC 9728, du challenge 401 et du contrôle JWT déjà présents. Comparer les erreurs 401/403 et la redécouverte aux exigences de [docs/04-oauth.md](../docs/04-oauth.md). Compléter T01–T04 sur le code J1, notamment expiration, changement de clé, indisponibilité JWKS, scope insuffisant et rejet des ID tokens. Vérifier la distinction des jetons si les mappings Authentik changent. Documenter la fenêtre de validité résiduelle en cas de révocation hors ligne. Tester en environnement isolé le traitement de la ressource à l’échange de code.
+1. **MP-010 — terminé.** Réponses OAuth et fenêtre de révocation dans [docs/04-oauth.md](../docs/04-oauth.md#réponses-du-serveur-j1-mp-010), tests T01–T04 dans [tests/oauth.test.ts](../tests/oauth.test.ts). Vérifié sur le serveur avec Node 24, puis contre la découverte et les clés Authentik réelles avec des jetons invalides. Reste à faire : jetons réels sur le code J1 après déploiement, et refus d'une ressource étrangère à l'échange de code dans un Authentik isolé.
 2. **MP-011 — connexions sortantes.** Centraliser la validation des hôtes, ports, réponses DNS et adresses IPv4/IPv6. Épingler l’adresse validée au socket et conserver le nom pour TLS. Tester T11–T12, dont DNS rebinding, certificats invalides, refus de STARTTLS et exceptions privées strictement ciblées. Suivre [les règles de sécurité](../docs/05-securite.md).
 3. **MP-012 — API des comptes.** Raccorder le dépôt SQLite au [contrat HTTP](../docs/06-donnees-api-ui.md). Ajouter les DTO expurgés, presets, tests IMAP et SMTP sans envoi et gestion des erreurs. Couvrir T09–T12 avec des services isolés. Le serveur doit accepter un test de configuration sans enregistrer le compte.
 4. **MP-013 — interface.** Intégrer le design system validé, respecter son guide et les contrats de composants. Ajouter la liste, la création et l’édition en modale ou page dédiée, les tests de connexion et les états d’erreur. Prévoir les tests clavier et Playwright.

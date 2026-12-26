@@ -2,6 +2,7 @@
 
 ## En développement — J1
 
+- MP-010 — erreurs OAuth distinctes (`invalid_token`, `insufficient_scope`, 503 si les clés sont indisponibles) et tests de redécouverte, rotation et expiration.
 - MP-009 — connexion administrateur OIDC avec PKCE, sessions serveur et protection CSRF des mutations.
 - Stockage SQLite des comptes, migrations transactionnelles et secrets AES-256-GCM.
 - Commandes de génération de clé, sauvegarde, restauration, contrôle et rotation hors ligne.

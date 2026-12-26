@@ -21,6 +21,22 @@ MailPilot est **serveur de ressources** MCP ; il ne fabrique pas d'access tokens
 - TTL access token recommandé 5–15 min ; refresh côté client/IdP, jamais stocké par MailPilot pour MCP. Révocation IdP dépend du mode de validation : JWT offline peut rester valide jusqu'à exp ; prévoir kill switch local et courtes durées. Aucun token n'est transmis aux serveurs IMAP/SMTP.
 - Valider Origin lorsque présent selon le SDK et les exigences transport, CORS fermé par défaut, pas de confiance dans un proxy non déclaré. Accepter les clients non navigateur sans Origin si Bearer valide.
 
+### Réponses du serveur J1 (MP-010)
+
+| Situation | Statut | En-tête |
+|---|---|---|
+| Bearer absent | 401 | `WWW-Authenticate` avec `resource_metadata` et `scope` |
+| Jeton invalide ou expiré, ID token | 401 | même challenge, `error="invalid_token"` |
+| Propriétaire reconnu, scope insuffisant | 403 | même challenge, `error="insufficient_scope"` |
+| Autre sujet | 403 | aucun challenge, se reconnecter avec le même compte ne change rien |
+| Clés JWKS indisponibles après expiration du cache | 503 | `Retry-After: 30` |
+
+Les clés sont gardées cinq minutes au plus. Un identifiant de clé inconnu provoque au plus un rechargement toutes les trente secondes. Pendant une panne de l'IdP, les appels restent acceptés tant que le cache est frais, puis refusés.
+
+**Fenêtre résiduelle.** La validation est locale : une révocation dans l'IdP, ou la suppression d'une session, ne coupe pas un jeton déjà émis avant son expiration, soit dix minutes au maximum. Une clé de signature retirée reste acceptée cinq minutes au maximum. Pour couper immédiatement l'accès, arrêter le service.
+
+**Distinction access token / ID token.** Elle repose sur les claims `uid`, `azp` et `scope` du profil Authentik, les ID tokens partageant audience et `typ`. Toute modification des mappings Authentik impose de rejouer T03 avec des jetons réels.
+
 ## Backoffice
 - OIDC Authorization Code + PKCE, client confidentiel dédié, callback exact /auth/callback, state/nonce, validation ID token par bibliothèque et owner policy identique. Session côté serveur avec identifiant opaque aléatoire : stockage temporaire (perte au redémarrage acceptée), TTL inactivité 30 min et absolu 8 h proposés ; rotation après login. Cookie __Host- préfixé, Secure, HttpOnly, SameSite=Lax, Path=/ ; CSRF sur toutes mutations, contrôle Origin. Logout local et logout IdP si support. Stocker uniquement éléments nécessaires à la session, jamais refresh token inutile.
 - Configuration de l'owner par paire immuable via secret/config de bootstrap ; pas de création automatique du premier utilisateur. Si subject mappé différemment entre clients, définir mapping explicite vérifié à la recette, pas de rapprochement par email.

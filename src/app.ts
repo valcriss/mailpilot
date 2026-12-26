@@ -41,9 +41,18 @@ export function createApp(
 			return reply.code(403).send();
 		if (req.url !== "/mcp") return reply.code(400).send();
 		const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
-		const status = token ? await authorize(config, keys, token) : 401;
-		if (status === 401) reply.header("WWW-Authenticate", challenge);
-		if (status !== 200) return reply.code(status).send();
+		if (!token)
+			return reply.header("WWW-Authenticate", challenge).code(401).send();
+		const access = await authorize(config, keys, token);
+		if (access === "granted") return;
+		if (access === "unavailable")
+			return reply.header("Retry-After", "30").code(503).send();
+		// No challenge for a foreign subject: signing in again would not help.
+		if (access === "forbidden") return reply.code(403).send();
+		return reply
+			.header("WWW-Authenticate", `${challenge}, error="${access}"`)
+			.code(access === "invalid_token" ? 401 : 403)
+			.send();
 	});
 	app.get("/health", async () => ({ status: "ok" }));
 	for (const path of [metadata, `${metadata}/mcp`]) {
